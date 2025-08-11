@@ -1,0 +1,558 @@
+
+openapi: 3.0.3
+info:
+  title: Majlis Pro API
+  version: "0.1.0"
+  description: REST API for Majlis Pro (MVP)
+servers:
+  - url: https://api.majlis.pro
+  - url: http://localhost:3001
+tags:
+  - name: Auth
+  - name: Users
+  - name: Companies
+  - name: Verification
+  - name: Deals
+  - name: Applications
+  - name: Messages
+  - name: Subscriptions
+  - name: Uploads
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthUserResponse' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthUserResponse' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh tokens
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthUserResponse' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } } }
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+  /companies:
+    post:
+      tags: [Companies]
+      summary: Create company
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+    get:
+      tags: [Companies]
+      summary: Search companies
+      parameters:
+        - in: query
+          name: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Company' }
+  /companies/{id}:
+    get:
+      tags: [Companies]
+      summary: Get company by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+  /verification/requests:
+    post:
+      tags: [Verification]
+      summary: Submit verification request
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                companyId: { type: string, format: uuid }
+                notes: { type: string }
+                document: { type: string, format: binary }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationRequest' }
+    get:
+      tags: [Verification]
+      summary: My verification requests
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VerificationRequest' }
+  /admin/verification/requests:
+    get:
+      tags: [Verification]
+      summary: List all verification requests (admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VerificationRequest' }
+  /admin/verification/requests/{id}:
+    patch:
+      tags: [Verification]
+      summary: Update verification status (admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [PENDING, APPROVED, REJECTED]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationRequest' }
+  /deals:
+    get:
+      tags: [Deals]
+      summary: List deals with filters
+      parameters:
+        - in: query
+          name: query
+          schema: { type: string }
+        - in: query
+          name: city
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string, enum: [OPEN, CLOSED, DRAFT] }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Deal' }
+                  total: { type: integer }
+    post:
+      tags: [Deals]
+      summary: Create deal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DealCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+  /deals/{id}:
+    get:
+      tags: [Deals]
+      summary: Get deal by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+    patch:
+      tags: [Deals]
+      summary: Update deal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DealUpdate' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deal' }
+  /deals/{id}/apply:
+    post:
+      tags: [Applications]
+      summary: Apply to deal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DealApplicationCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealApplication' }
+  /deals/{id}/applications:
+    get:
+      tags: [Applications]
+      summary: List applications for a deal (owner)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DealApplication' }
+  /messages:
+    get:
+      tags: [Messages]
+      summary: List messages (inbox)
+      parameters:
+        - in: query
+          name: peerId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: dealId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Message' }
+    post:
+      tags: [Messages]
+      summary: Send message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+  /checkout/session:
+    post:
+      tags: [Subscriptions]
+      summary: Create checkout session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { checkoutUrl: { type: string, format: uri } } }
+  /payments/webhook:
+    post:
+      tags: [Subscriptions]
+      summary: Payment provider webhook
+      responses:
+        '200': { description: OK }
+  /subscriptions/my:
+    get:
+      tags: [Subscriptions]
+      summary: List my subscriptions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subscription' }
+  /billing/invoices:
+    get:
+      tags: [Subscriptions]
+      summary: List invoices
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invoice' }
+  /upload:
+    post:
+      tags: [Uploads]
+      summary: Upload file (returns URL)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string } } }
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { type: string, enum: [USER, COMPANY_ADMIN, ADMIN, SUPERADMIN] }
+        plan: { type: string, enum: [FREE, PRO, ELITE] }
+    RegisterRequest:
+      type: object
+      required: [email, password, name]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+        name: { type: string, minLength: 2 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+    AuthUserResponse:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+
+    Company:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        city: { type: string }
+        sector: { type: string }
+        verified: { type: boolean }
+    CompanyCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        city: { type: string }
+        sector: { type: string }
+
+    VerificationRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        requestedByUserId: { type: string, format: uuid }
+        notes: { type: string }
+        documentUrl: { type: string }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+
+    Deal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        value: { type: number }
+        currency: { type: string }
+        city: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED, DRAFT] }
+    DealCreate:
+      type: object
+      required: [companyId, title, description, value]
+      properties:
+        companyId: { type: string, format: uuid }
+        title: { type: string, minLength: 4 }
+        description: { type: string, minLength: 10 }
+        value: { type: number, minimum: 0 }
+        currency: { type: string, default: SAR }
+        city: { type: string }
+    DealUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        value: { type: number }
+        currency: { type: string }
+        city: { type: string }
+        status: { type: string, enum: [OPEN, CLOSED, DRAFT] }
+
+    DealApplication:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        dealId: { type: string, format: uuid }
+        applicantUserId: { type: string, format: uuid }
+        applicantCompanyId: { type: string, format: uuid }
+        note: { type: string }
+        status: { type: string, enum: [SENT, SHORTLISTED, REJECTED, WON] }
+    DealApplicationCreate:
+      type: object
+      properties:
+        note: { type: string }
+        applicantCompanyId: { type: string, format: uuid }
+
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fromUserId: { type: string, format: uuid }
+        toUserId: { type: string, format: uuid }
+        dealId: { type: string, format: uuid }
+        body: { type: string }
+
+    MessageCreate:
+      type: object
+      required: [toUserId, body]
+      properties:
+        toUserId: { type: string, format: uuid }
+        dealId: { type: string, format: uuid }
+        body: { type: string, minLength: 1 }
+
+    Subscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        subjectType: { type: string, enum: [USER, COMPANY] }
+        subjectId: { type: string, format: uuid }
+        plan: { type: string, enum: [FREE, PRO, ELITE] }
+        status: { type: string }
+        currentPeriodEnd: { type: string, format: date-time }
+        provider: { type: string }
+        providerId: { type: string }
+
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        subscriptionId: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        status: { type: string }
+        providerInvoiceId: { type: string }
+
+    CheckoutRequest:
+      type: object
+      required: [plan, subjectType, subjectId]
+      properties:
+        plan: { type: string, enum: [FREE, PRO, ELITE] }
+        subjectType: { type: string, enum: [USER, COMPANY] }
+        subjectId: { type: string, format: uuid }

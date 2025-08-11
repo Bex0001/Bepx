@@ -1,0 +1,21 @@
+name: Staging CI
+on:
+  push:
+    branches: [ "develop" ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.7.0 }
+      - name: Use Node
+        uses: actions/setup-node@v4
+        with: { node-version: "20", cache: "pnpm" }
+      - run: pnpm i
+      - run: pnpm typecheck
+      - run: pnpm -w build
+      - name: Archive build artifacts
+        uses: actions/upload-artifact@v4
+        with: { name: build-artifacts, path: "apps/**/.next/**" }
+  # Optional: add docker build & push with your registry secrets
